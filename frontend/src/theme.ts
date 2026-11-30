@@ -55,6 +55,12 @@ export const colors = {
   border: "#E3E3E3",
   borderStrong: "#CFCFCF",
   divider: "#E3E3E3",
+  // Prototype greens-greys (filter pills, sheets, tab bar)
+  borderControl: "#D5DCD8",
+  borderTabBar: "#E3E8E5",
+  onControl: "#2B3A32",
+  ink: "#0F1A14",
+  backdrop: "rgba(15,26,20,0.5)",
 
   // Signature Naos mint-green icon chip
   mint: "hsl(103, 96%, 89%)",

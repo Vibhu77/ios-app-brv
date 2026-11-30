@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend-only test of the Campaigns tab polish in demo mode at 390x844 and 360x640. Nearly everything passed. Measured search box: 358x44 (full width), white bg, 1px #E3E3E3 border, 16px radius, 16px text, correct placeholder. Search works by name and by '#id' (exact match), the no-results state appears, and campaigns-search-clear empties the field. The filter row has the status pill (h36, r18, #D5DCD8 border) on the left and a 36x36 round sort button on the right, both at y=110. Status sheet: white, 24px top radius, 34px bottom padding, rgba(15,26,20,0.5) backdrop, 36x4 handle, 44x44 X close. Rows are radios (no highlighted bg, role=radio) inside a radiogroup labelled 'Campaign status'. Counts are correct (All 41, Draft 5, Sent 14, Scheduled 5, Running 3, Suspended 3, Archived 3, Rejected 0, Canceled 5; the 3 inReview campaigns match no option, as designed). Picking Sent shows only Sent cards (14) and the pill reads 'Sent'. The X and a backdrop tap both close the sheet. All four sort options reorder the list. Tab bar: 72px tall, white, 1px #E3E8E5 top border, Feather icons, labels 11px; the active label is Inter_600SemiBold #6358DE and inactive labels are Inter_500Medium #696969; no clipping (scrollWidth == width). Switching tabs works and aria-selected updates. Contacts, Settings and the end of the Campaigns list are not hidden behind the bar at 360x640. One bug found and fixed: the radios had no aria-checked on web (accessibilityState is ignored by RN-web 0.21), so I added aria-checked={active}; re-tested OK.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Status sheet radio rows", "issue": "aria-checked was null on every row because RN-web 0.21 ignores accessibilityState.checked. FIXED by adding aria-checked={active}; re-tested: the selected row is true, the others false.", "testID": "status-option-*", "priority": "LOW (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Campaigns", "issues": [
+        "The sort sheet still has the old style (backdrop rgba(0,0,0,0.4), 16px radius, no handle or X), which doesn't match the new Campaign status sheet. Optional alignment.",
+        "The status pill is 36px tall with no hitSlop, so its touch target is under 44pt. Add hitSlop={{top:4,bottom:4}}. The search clear icon is 18 + hitSlop 10 = 38pt.",
+        "Name A-Z sort is lexical, so 'Campaign 1, 10, 11, 12, 13...' comes before 'Campaign 2'. Consider localeCompare(b, undefined, {numeric: true}).",
+        "The loading skeleton draws the search box 40px tall; the real box is 44px."
+      ]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_10.json"],
+  "action_items": [
+    "Optional: give the sort sheet the same style as the status sheet (handle, title + X, 24px radius, colors.backdrop).",
+    "Optional: add hitSlop to campaigns-status-button so the touch target is at least 44pt.",
+    "Optional: use numeric-aware localeCompare for the Name A-Z sort."
+  ],
+  "critical_code_review_comments": [
+    "On web, accessibilityState isn't mapped to ARIA in RN-web 0.21. Use aria-* props (aria-checked, aria-selected) on Pressables.",
+    "campaigns.tsx is 634 lines, close to the 700-line limit. Consider moving the sheets into components."
+  ],
+  "updated_files": ["/app/frontend/app/(tabs)/campaigns.tsx (added aria-checked={active} on status-option rows)"],
+  "success_rate": {"backend": "N/A", "frontend": "100% (after the aria-checked fix)"},
+  "seed_data_creation": "None. Demo mode uses in-memory data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Demo mode is on (EXPO_PUBLIC_DEMO_MODE=1): open /login and tap login-demo-button. There are 41 demo campaigns from src/demo/fixtures.ts. The list is virtualized, so count cards only after filtering. The tab bar's 1px top border sits on the parent of the tablist element."
+}

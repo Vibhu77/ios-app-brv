@@ -5,7 +5,7 @@ import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import Animated, { useSharedValue, useAnimatedScrollHandler } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, radius, font } from "@/src/theme";
+import { colors, spacing, radius, font, fonts } from "@/src/theme";
 import { StickyHeader, LargeTitle } from "@/src/components/ScrollHeader";
 import { StateView, Skeleton, Card, StatusBadge, EmptyState } from "@/src/components/common";
 import { useBrevo } from "@/src/context/BrevoContext";
@@ -16,16 +16,6 @@ import { usePrefs } from "@/src/hooks/use-prefs";
 import { nf, pct2, rate01, fmtDateTime } from "@/src/lib/format";
 
 const BAR_GREEN = "#0B9A6F"; // Naos positive fill
-
-// Status selector — labels, order and dot colours match Brevo web exactly.
-// `match` holds the raw Brevo API status values (case-insensitive); null = All.
-const DOT = {
-  grey: colors.onSurfaceTertiary,
-  green: "#0B9A6F",
-  purple: "#6358DE",
-  orange: "#FF6E3D",
-  red: "#FF3A51",
-};
 
 // Returns the muted sub-line shown on each campaign card:
 //   "#id • Sent on <date>"        (sentDate exists)
@@ -41,17 +31,19 @@ function campaignMetaLine(c: Campaign): string {
   }
   return `Created on ${fmtDateTime(c.createdAt)}`;
 }
-type StatusOpt = { key: string; label: string; dot: string | null; match: string[] | null };
+// Status selector — labels and order match Brevo web. `match` holds raw Brevo API
+// status values (case-insensitive); null = All.
+type StatusOpt = { key: string; label: string; match: string[] | null };
 const STATUS_OPTS: StatusOpt[] = [
-  { key: "all", label: "All statuses", dot: null, match: null },
-  { key: "draft", label: "Draft", dot: DOT.grey, match: ["draft"] },
-  { key: "sent", label: "Sent", dot: DOT.green, match: ["sent"] },
-  { key: "queued", label: "Scheduled", dot: DOT.purple, match: ["queued"] },
-  { key: "inProcess", label: "Running", dot: DOT.orange, match: ["inProcess"] },
-  { key: "suspended", label: "Suspended", dot: DOT.red, match: ["suspended"] },
-  { key: "archive", label: "Archived", dot: DOT.grey, match: ["archive"] },
-  { key: "rejected", label: "Rejected", dot: DOT.red, match: ["rejected"] },
-  { key: "cancelled", label: "Canceled", dot: DOT.red, match: ["cancelled", "cancelling"] },
+  { key: "all", label: "All statuses", match: null },
+  { key: "draft", label: "Draft", match: ["draft"] },
+  { key: "sent", label: "Sent", match: ["sent"] },
+  { key: "queued", label: "Scheduled", match: ["queued"] },
+  { key: "inProcess", label: "Running", match: ["inProcess"] },
+  { key: "suspended", label: "Suspended", match: ["suspended"] },
+  { key: "archive", label: "Archived", match: ["archive"] },
+  { key: "rejected", label: "Rejected", match: ["rejected"] },
+  { key: "cancelled", label: "Canceled", match: ["cancelled", "cancelling"] },
 ];
 
 // Client-side sort options (no new API calls).
@@ -184,7 +176,7 @@ export default function CampaignsScreen() {
   const searchBox = (
     <View style={styles.controlsRow}>
       <View style={styles.searchBox}>
-        <Ionicons name="search" size={18} color={colors.onSurfaceTertiary} />
+        <Ionicons name="search" size={18} color={colors.onSurfaceSecondary} />
         <TextInput
           testID="campaigns-search-input"
           style={styles.searchInput}
@@ -202,32 +194,35 @@ export default function CampaignsScreen() {
           </Pressable>
         ) : null}
       </View>
+    </View>
+  );
+
+  // Filter row: status pill (left) + circular sort button (right).
+  const statusSelector = (
+    <View style={styles.filterRow}>
+      <Pressable
+        style={styles.statusBtn}
+        onPress={() => setStatusOpen(true)}
+        testID="campaigns-status-button"
+        accessibilityRole="button"
+        accessibilityLabel={`Status filter: ${selectedStatus.label}`}
+      >
+        <Text style={styles.statusBtnLabel} numberOfLines={1}>
+          {selectedStatus.label}
+        </Text>
+        <Ionicons name="chevron-down" size={16} color={colors.onControl} />
+      </Pressable>
       <Pressable
         style={styles.sortBtn}
         onPress={() => setSortOpen(true)}
+        hitSlop={4}
         testID="campaigns-sort-button"
         accessibilityRole="button"
         accessibilityLabel={`Sort by ${SORTS.find((s) => s.key === sort)?.label}`}
       >
-        <Ionicons name="swap-vertical" size={18} color={colors.onSurface} />
+        <Ionicons name="swap-vertical" size={16} color={colors.accent} />
       </Pressable>
     </View>
-  );
-
-  const statusSelector = (
-    <Pressable
-      style={styles.statusBtn}
-      onPress={() => setStatusOpen(true)}
-      testID="campaigns-status-button"
-      accessibilityRole="button"
-      accessibilityLabel={`Status filter: ${selectedStatus.label}`}
-    >
-      {selectedStatus.dot ? <View style={[styles.statusBtnDot, { backgroundColor: selectedStatus.dot }]} /> : null}
-      <Text style={styles.statusBtnLabel} numberOfLines={1}>
-        {selectedStatus.label}
-      </Text>
-      <Ionicons name="chevron-down" size={18} color={colors.onSurface} />
-    </Pressable>
   );
 
   const summaryCard = (
@@ -399,33 +394,49 @@ export default function CampaignsScreen() {
       </Modal>
 
       <Modal visible={statusOpen} transparent animationType="fade" onRequestClose={() => setStatusOpen(false)}>
-        <Pressable style={styles.sortBackdrop} onPress={() => setStatusOpen(false)}>
-          <Pressable style={[styles.sortSheet, { paddingBottom: insets.bottom + spacing.md }]} onPress={() => {}}>
-            <Text style={styles.sortTitle}>Campaign status</Text>
-            {STATUS_OPTS.map((o) => {
-              const active = statusKey === o.key;
-              return (
-                <Pressable
-                  key={o.key}
-                  style={[styles.statusOption, active && styles.statusOptionActive]}
-                  onPress={() => {
-                    setStatusKey(o.key);
-                    setStatusOpen(false);
-                  }}
-                  testID={`status-option-${o.key}`}
-                >
-                  <View style={styles.statusOptLeft}>
-                    {o.dot ? (
-                      <View style={[styles.statusDot, { backgroundColor: o.dot }]} />
-                    ) : (
-                      <View style={styles.statusDotSpacer} />
-                    )}
+        <Pressable style={styles.statusBackdrop} onPress={() => setStatusOpen(false)}>
+          <Pressable
+            style={[styles.statusSheet, { paddingBottom: 34 + insets.bottom }]}
+            onPress={() => {}}
+            testID="campaigns-status-sheet"
+          >
+            <View style={styles.handle} />
+            <View style={styles.statusHead}>
+              <Text style={styles.statusTitle}>Campaign status</Text>
+              <Pressable
+                style={styles.statusClose}
+                onPress={() => setStatusOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                testID="campaigns-status-close"
+              >
+                <Ionicons name="close" size={24} color={colors.ink} />
+              </Pressable>
+            </View>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Campaign status">
+              {STATUS_OPTS.map((o) => {
+                const active = statusKey === o.key;
+                return (
+                  <Pressable
+                    key={o.key}
+                    style={styles.statusOption}
+                    onPress={() => {
+                      setStatusKey(o.key);
+                      setStatusOpen(false);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    aria-checked={active}
+                    accessibilityLabel={`${o.label}, ${statusCount(o)}`}
+                    testID={`status-option-${o.key}`}
+                  >
+                    <View style={styles.radio}>{active ? <View style={styles.radioDot} /> : null}</View>
                     <Text style={styles.statusOptLabel}>{o.label}</Text>
-                  </View>
-                  <Text style={styles.statusOptCount}>{statusCount(o)}</Text>
-                </Pressable>
-              );
-            })}
+                    <Text style={styles.statusOptCount}>{statusCount(o)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -467,28 +478,38 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     marginBottom: spacing.sm,
   },
-  // --- Search + sort ---
-  controlsRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
+  // --- Search (full width) ---
+  controlsRow: { flexDirection: "row", alignItems: "center" },
   searchBox: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    backgroundColor: colors.surfaceSecondary,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    height: 40,
-  },
-  searchInput: { flex: 1, fontSize: font.base, color: colors.onSurface, paddingVertical: 0 },
-  sortBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surfaceSecondary,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    paddingHorizontal: 12,
+    height: 44,
+  },
+  searchInput: { flex: 1, fontSize: 16, color: colors.onSurface, paddingVertical: 0 },
+  // --- Filter row: status pill + circular sort ---
+  filterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 12,
+    marginBottom: spacing.md,
+  },
+  sortBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderControl,
   },
   sortBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   sortSheet: {
@@ -509,37 +530,52 @@ const styles = StyleSheet.create({
   },
   sortOptionText: { fontSize: font.lg, color: colors.onSurface },
   sortOptionActive: { fontWeight: "700", color: colors.brandPrimary },
-  // --- Status selector button ---
+  // --- Status selector pill ---
   statusBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    height: 40,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    gap: spacing.xs,
+    height: 36,
+    paddingHorizontal: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderControl,
     backgroundColor: colors.surface,
-    marginBottom: spacing.md,
-    alignSelf: "flex-start",
+    flexShrink: 1,
   },
-  statusBtnDot: { width: 8, height: 8, borderRadius: 4 },
-  statusBtnLabel: { fontSize: font.base, fontWeight: "600", color: colors.onSurface },
-  // --- Status sheet rows ---
-  statusOption: {
-    flexDirection: "row",
+  statusBtnLabel: { fontSize: 14, fontFamily: fonts.medium, color: colors.onControl },
+  // --- Status sheet ---
+  statusBackdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: "flex-end" },
+  statusSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  handle: {
+    alignSelf: "center",
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.borderControl,
+    marginTop: spacing.sm,
+  },
+  statusHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 24, paddingRight: spacing.sm },
+  statusTitle: { fontSize: 16, fontFamily: fonts.semibold, color: colors.onSurfaceSecondary },
+  statusClose: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  statusOption: { flexDirection: "row", alignItems: "center", gap: 16, minHeight: 48, paddingHorizontal: 24 },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: colors.accent,
+    backgroundColor: colors.surface,
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    justifyContent: "center",
   },
-  statusOptionActive: { backgroundColor: colors.infoBg },
-  statusOptLeft: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statusDotSpacer: { width: 8, height: 8 },
-  statusOptLabel: { fontSize: font.lg, color: colors.onSurface },
-  statusOptCount: { fontSize: font.base, fontWeight: "700", color: colors.onSurfaceTertiary, fontVariant: ["tabular-nums"] },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
+  statusOptLabel: { flex: 1, fontSize: 17, color: colors.ink },
+  statusOptCount: { fontSize: 16, fontFamily: fonts.semibold, color: colors.onSurfaceSecondary, fontVariant: ["tabular-nums"] },
   // --- Summary card (Brevo mint) ---
   summary: {
     backgroundColor: colors.mint,

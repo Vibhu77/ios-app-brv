@@ -92,3 +92,9 @@ Follow-up: replace API-key auth with **Brevo OAuth 2.0** login (mandatory login 
 - All Brevo web URLs are constants in src/lib/open-web.ts (user-confirmed)
 - Clean-up: fictional demo data, theme tokens for status pills, recipients diagnostic log removed, TS fixes, toast raised above campaign bottom bar
 - Settings/diagnostics and settings/permissions screens no longer linked from Settings (files remain)
+
+## Campaigns tab polish + tab bar (DONE)
+- Full-width white search field; filter row with status pill (left) + round purple sort button (right)
+- Status sheet: handle, X close, radio rows (role radio, aria-checked), no coloured dots
+- Tab bar: Feather send/users/settings icons (26), labels below, active purple, 1px top border
+- New theme tokens: borderControl, borderTabBar, onControl, ink, backdrop
