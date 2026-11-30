@@ -3,7 +3,8 @@ import { StyleSheet, Text, View, Pressable, RefreshControl, TextInput, Modal, Fl
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import { useRouter } from "expo-router";
-import { Ionicons, Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
+import { SortIcon } from "@/src/components/SortIcon";
 import { colors, spacing, radius, font, fonts } from "@/src/theme";
 import { StateView, Skeleton, Card, StatusBadge, EmptyState } from "@/src/components/common";
 import { useBrevo } from "@/src/context/BrevoContext";
@@ -213,10 +214,7 @@ export default function CampaignsScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Sort by ${SORTS.find((s) => s.key === sort)?.label}`}
       >
-        <View style={styles.sortIcon}>
-          <MaterialCommunityIcons name="arrow-up" size={16} color={colors.accent} />
-          <MaterialCommunityIcons name="arrow-down" size={16} color={colors.accent} style={{ marginLeft: -6 }} />
-        </View>
+        <SortIcon size={18} />
       </Pressable>
     </View>
   );
@@ -501,7 +499,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 12,
   },
-  sortIcon: { flexDirection: "row", alignItems: "center" },
   sortBtn: {
     width: 36,
     height: 36,
