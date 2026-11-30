@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View, ScrollView, Modal, Pressable, useWindowDimensions } from "react-native";
+import { StyleSheet, Text, View, ScrollView, Modal, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -64,8 +64,8 @@ function actionFor(status?: string): StatusAction | null {
   if (n === "suspended") {
     return {
       target: "queued",
-      confirm: "Resume campaign",
-      cancel: "Keep paused",
+      confirm: "Resume",
+      cancel: "Cancel",
       question: "Resume this campaign?",
       body: "The campaign will be re-queued and may resume sending.",
     };
@@ -73,8 +73,8 @@ function actionFor(status?: string): StatusAction | null {
   if (n === "queued" || n === "inprocess") {
     return {
       target: "suspended",
-      confirm: "Suspend campaign",
-      cancel: "Keep sending",
+      confirm: "Suspend",
+      cancel: "Cancel",
       question: "Suspend this campaign?",
       body: "The campaign will stop sending until you resume it.",
     };
@@ -85,7 +85,7 @@ function actionFor(status?: string): StatusAction | null {
 type BarAction = {
   title: string;
   variant: "primary" | "secondary" | "destructive";
-  icon: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof Ionicons.glyphMap;
   iconRight?: boolean;
   onPress: () => void;
   testID: string;
@@ -103,8 +103,6 @@ export default function CampaignDetail() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const { width } = useWindowDimensions();
-  const stackButtons = width < 400;
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
 
@@ -183,7 +181,9 @@ export default function CampaignDetail() {
   const hard = g.hardBounces || 0;
 
   // Results exist once something has gone out (or the campaign is sent/archived).
-  const hasResults = (g.sent || 0) > 0 || nStatus === "sent" || nStatus === "archive" || nStatus === "archived";
+  // Only a suspended campaign with nothing sent shows the "No results yet" + Details layout;
+  // scheduled/running/sent show the Performance tiles (zeros until emails go out).
+  const hasResults = !isSuspended || (g.sent || 0) > 0;
   const lowDelivery = (g.sent || 0) >= 10 && deliveryRate < 80;
 
   // Draft readiness: API data when present, otherwise derived from the campaign.
@@ -235,7 +235,6 @@ export default function CampaignDetail() {
       barAction = {
         title: "Suspend sending",
         variant: "destructive",
-        icon: "pause-outline",
         onPress: () => setConfirmOpen(true),
         testID: "campaign-status-action",
       };
@@ -493,10 +492,10 @@ export default function CampaignDetail() {
           <View style={styles.modalCard} testID="campaign-confirm-modal">
             <Text style={styles.modalTitle}>{action?.question}</Text>
             <Text style={styles.modalBody}>{action?.body}</Text>
-            <View style={[styles.modalActions, stackButtons && styles.modalActionsStacked]}>
-              <View style={stackButtons ? undefined : styles.modalBtnWrap}>
+            <View style={styles.modalActions}>
+              <View style={styles.modalBtnWrap}>
                 <Button
-                  variant="secondary"
+                  variant="neutral"
                   title={action?.cancel || "Cancel"}
                   fullWidth
                   onPress={() => setConfirmOpen(false)}
@@ -504,7 +503,7 @@ export default function CampaignDetail() {
                   testID="campaign-confirm-cancel"
                 />
               </View>
-              <View style={stackButtons ? undefined : styles.modalBtnWrap}>
+              <View style={styles.modalBtnWrap}>
                 <Button
                   variant={destructive ? "destructive" : "primary"}
                   title={action?.confirm || "Confirm"}
@@ -732,13 +731,11 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 380,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
+    borderRadius: 24,
+    padding: 24,
   },
-  modalTitle: { fontSize: font.xl, fontFamily: fonts.bold, color: colors.onSurface, letterSpacing: -0.3 },
-  modalBody: { fontSize: font.base, color: colors.onSurfaceSecondary, marginTop: spacing.sm, lineHeight: 20 },
-  modalActions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.xl },
+  modalTitle: { fontSize: 22, fontFamily: fonts.bold, color: colors.onSurface, letterSpacing: -0.3 },
+  modalBody: { fontSize: 16, color: colors.onSurfaceSecondary, marginTop: spacing.sm, lineHeight: 22 },
+  modalActions: { flexDirection: "row", gap: 12, marginTop: 24 },
   modalBtnWrap: { flex: 1 },
-  // Narrow screens: primary on top (column-reverse keeps the cancel button second in markup order).
-  modalActionsStacked: { flexDirection: "column-reverse" },
 });

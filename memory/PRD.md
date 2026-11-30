@@ -102,3 +102,8 @@ Follow-up: replace API-key auth with **Brevo OAuth 2.0** login (mandatory login 
 ## Campaigns fixed header + links (DONE)
 - Campaigns title/search/filter row fixed at top (collapsing header removed on this screen); "Search name or subject"; "Status: View all" pill; Feather search/chevron/x icons
 - WEB_CAMPAIGN_REPORT_URL -> marketing-reports/email/<id>/overview; WEB_SENDERS_URL for low-delivery warning ("Review your senders on Brevo web")
+
+## Campaign detail tweaks (DONE)
+- Scheduled/Running: zero Performance tiles + Bounces card (no empty-state/Details); Suspended keeps paused banner + No results + Details
+- "Suspend sending" text-only; suspend/resume dialogs: side-by-side "Cancel" | "Suspend"/"Resume", radius 24, 22px title
+- New Button variant "neutral"; web focus outline removed on buttons

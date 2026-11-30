@@ -6,6 +6,7 @@ import {
   Pressable,
   ActivityIndicator,
   ViewStyle,
+  Platform,
 } from "react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -268,13 +269,15 @@ export function StatRow({
 }
 
 // ---------- Naos NaosButton (single reusable button) ----------
-type ButtonVariant = "primary" | "destructive" | "secondary" | "destructiveGhost" | "destructiveOutline";
+type ButtonVariant = "primary" | "destructive" | "secondary" | "neutral" | "destructiveGhost" | "destructiveOutline";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, { bg: string; border: string; borderWidth: number; fg: string }> = {
   primary: { bg: colors.brandPrimary, border: colors.brandPrimary, borderWidth: 1, fg: "#FFFFFF" },
   destructive: { bg: colors.negativePress, border: colors.negativePress, borderWidth: 1, fg: "#FFFFFF" },
   // White bg, 2px charcoal-grey border per Naos design system.
   secondary: { bg: colors.surface, border: "#D0D0D0", borderWidth: 2, fg: colors.onSurface },
+  // Light grey fill + 1px border (dialog "Cancel").
+  neutral: { bg: colors.surfaceSecondary, border: colors.border, borderWidth: 1, fg: colors.onSurface },
   // Secondary chrome with negative-red ink (Naos #CF1A3B) — used for Delete.
   destructiveGhost: { bg: colors.surfaceSecondary, border: colors.border, borderWidth: 1, fg: colors.errorText },
   destructiveOutline: { bg: colors.surface, border: colors.errorBorder, borderWidth: 1, fg: colors.errorText },
@@ -312,6 +315,7 @@ export function Button({
         btnStyles.base,
         { backgroundColor: v.bg, borderColor: v.border, borderWidth: v.borderWidth },
         fullWidth && btnStyles.fullWidth,
+        Platform.OS === "web" && ({ outlineStyle: "none" } as object),
         { opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1 },
       ]}
     >
