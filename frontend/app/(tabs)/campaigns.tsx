@@ -213,7 +213,10 @@ export default function CampaignsScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Sort by ${SORTS.find((s) => s.key === sort)?.label}`}
       >
-        <MaterialCommunityIcons name="swap-vertical" size={20} color={colors.accent} />
+        <View style={styles.sortIcon}>
+          <MaterialCommunityIcons name="arrow-up" size={16} color={colors.accent} />
+          <MaterialCommunityIcons name="arrow-down" size={16} color={colors.accent} style={{ marginLeft: -6 }} />
+        </View>
       </Pressable>
     </View>
   );
@@ -498,6 +501,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 12,
   },
+  sortIcon: { flexDirection: "row", alignItems: "center" },
   sortBtn: {
     width: 36,
     height: 36,

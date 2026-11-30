@@ -124,3 +124,4 @@ Follow-up: replace API-key auth with **Brevo OAuth 2.0** login (mandatory login 
 ## Form trim + sort icon (DONE)
 - Contact form fields: Email, First name, Last name, SMS, WhatsApp only (Landline/External ID removed; existing values on Brevo are never sent, so they're kept on edit)
 - Campaign sort icon: MaterialCommunityIcons swap-vertical 20px accent
+- Sort icon: arrow-up + arrow-down side by side (marginLeft -6), accent
