@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useCallback, useRef, useState } from "react";
 import { StyleSheet, Text, View, Animated, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, radius, font, fonts, shadow } from "@/src/theme";
+import { Ionicons, Feather } from "@expo/vector-icons";
+import { colors, spacing, fonts, shadow } from "@/src/theme";
 
 type ToastType = "success" | "error" | "info" | "warning";
 // setBottomOffset: lift the toast above a screen's sticky bottom bar (0 = default).
@@ -11,7 +11,7 @@ type Ctx = { show: (message: string, type?: ToastType) => void; setBottomOffset:
 const ToastContext = createContext<Ctx>({ show: () => {}, setBottomOffset: () => {} });
 
 const TYPE_STYLES: Record<ToastType, { bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> = {
-  success: { bg: colors.successBg, fg: colors.successText, icon: "checkmark-circle" },
+  success: { bg: colors.toastSuccessBg, fg: colors.onSurface, icon: "checkmark-circle-outline" },
   error: { bg: colors.errorBg, fg: colors.errorText, icon: "alert-circle" },
   info: { bg: colors.infoBg, fg: colors.infoText, icon: "information-circle" },
   warning: { bg: colors.warningBg, fg: colors.warningText, icon: "warning" },
@@ -58,12 +58,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           style={[styles.wrap, { bottom: bottomOffset > 0 ? bottomOffset + spacing.sm : insets.bottom + spacing.lg, opacity }]}
         >
           <View pointerEvents="box-none" style={[styles.toast, { backgroundColor: s.bg }]} testID="app-toast">
-            <Ionicons name={s.icon} size={20} color={s.fg} />
+            <Ionicons name={s.icon} size={20} color={type === "success" ? colors.toastSuccessIcon : s.fg} />
             <Text style={[styles.text, { color: s.fg }]} numberOfLines={3}>
               {message}
             </Text>
-            <Pressable onPress={hide} hitSlop={10} testID="toast-close">
-              <Ionicons name="close" size={18} color={s.fg} />
+            <Pressable onPress={hide} style={styles.close} accessibilityRole="button" accessibilityLabel="Dismiss" testID="toast-close">
+              <Feather name="x" size={18} color={s.fg} />
             </Pressable>
           </View>
         </Animated.View>
@@ -77,8 +77,8 @@ export const useToast = () => useContext(ToastContext);
 const styles = StyleSheet.create({
   wrap: {
     position: "absolute",
-    left: spacing.lg,
-    right: spacing.lg,
+    left: 16,
+    right: 16,
     alignItems: "center",
     zIndex: 9999,
   },
@@ -86,12 +86,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
+    minHeight: 52,
+    paddingVertical: 4,
+    paddingLeft: spacing.lg,
+    paddingRight: 4,
+    borderRadius: 8,
     width: "100%",
     maxWidth: 480,
     ...shadow.card,
   },
-  text: { flex: 1, fontSize: font.base, fontFamily: fonts.semibold },
+  text: { flex: 1, fontSize: 15, fontFamily: fonts.medium },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 });

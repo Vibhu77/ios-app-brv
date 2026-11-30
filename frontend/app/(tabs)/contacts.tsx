@@ -1,12 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View, Pressable, RefreshControl, TextInput, ActivityIndicator } from "react-native";
+import { StyleSheet, Text, View, Pressable, RefreshControl, TextInput, ActivityIndicator, FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
-import Animated, { useSharedValue, useAnimatedScrollHandler } from "react-native-reanimated";
 import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, radius, font, shadow, fonts } from "@/src/theme";
-import { StickyHeader, LargeTitle } from "@/src/components/ScrollHeader";
+import { Ionicons, Feather } from "@expo/vector-icons";
+import { colors, spacing, radius, font, fonts } from "@/src/theme";
 import { Avatar, StateView, Skeleton, EmptyState } from "@/src/components/common";
 import { useBrevo } from "@/src/context/BrevoContext";
 import { brevo, Contact } from "@/src/lib/brevo";
@@ -39,11 +37,6 @@ export default function ContactsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loadMoreError, setLoadMoreError] = useState(false);
   const [query, setQuery] = useState("");
-
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
 
   // Stale-while-revalidate: paint cached contacts instantly, refetch page 0 in
   // the background. Only show the skeleton when there's nothing cached.
@@ -234,11 +227,11 @@ export default function ContactsScreen() {
 
   const searchBox = (
     <View style={styles.searchBox}>
-      <Ionicons name="search" size={18} color={colors.onSurfaceTertiary} />
+      <Feather name="search" size={18} color={colors.onSurfaceSecondary} />
       <TextInput
         testID="contacts-search-input"
         style={styles.searchInput}
-        placeholder="Search by name, email or phone"
+        placeholder="Search name, email or phone"
         placeholderTextColor={colors.onSurfaceTertiary}
         value={query}
         onChangeText={setQuery}
@@ -255,12 +248,28 @@ export default function ContactsScreen() {
     </View>
   );
 
-  const listHeader = (
-    <View style={styles.headerBlock}>
-      <LargeTitle
-        title="Contacts"
-        right={<Text style={styles.count}>{`${nf(total ?? contacts.length)} contacts`}</Text>}
-      />
+  // Fixed header: title + round add button, count underneath, then search.
+  const header = (
+    <View style={[styles.headerBlock, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={styles.titleRow}>
+        <Text style={styles.title} accessibilityRole="header">
+          Contacts
+        </Text>
+        {isConnected ? (
+          <Pressable
+            testID="add-contact-button"
+            onPress={() => router.push("/contact/form")}
+            style={({ pressed }) => [styles.addBtn, { opacity: pressed ? 0.85 : 1 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Add contact"
+          >
+            <Feather name="plus" size={22} color={colors.onBrandPrimary} />
+          </Pressable>
+        ) : null}
+      </View>
+      {!loading && !error ? (
+        <Text style={styles.count} testID="contacts-count">{`${nf(total ?? contacts.length)} contacts`}</Text>
+      ) : null}
       {searchBox}
     </View>
   );
@@ -294,15 +303,16 @@ export default function ContactsScreen() {
     const firstLine = name || c.email || phone || "No contact";
     // Second line: email only when it's not already the first line
     const secondLine = c.email && c.email !== firstLine ? c.email : null;
-    // Channel tags
-    const hasTags = !!(c.email || a.SMS || a.WHATSAPP || a.LANDLINE_NUMBER || c.emailBlacklisted || c.smsBlacklisted);
+    // Channel tags; the unsubscribe tag always sits on its own line below.
+    const hasTags = !!(c.email || a.SMS || a.WHATSAPP || a.LANDLINE_NUMBER);
+    const unsubscribed = !!(c.emailBlacklisted || c.smsBlacklisted);
     return (
       <Pressable
         testID={`contact-row-${c.id}`}
         onPress={() => router.push(`/contact/${c.id}`)}
         style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfaceSecondary : colors.surface }]}
       >
-        <Avatar label={name || c.email || phone || "?"} colorId={c.id} />
+        <Avatar label={name || c.email || phone || "?"} />
         <View style={styles.rowText}>
           <Text style={styles.rowName} numberOfLines={1}>
             {firstLine}
@@ -318,22 +328,24 @@ export default function ContactsScreen() {
               {a.SMS ? <ChannelTag label="SMS" /> : null}
               {a.WHATSAPP ? <ChannelTag label="WhatsApp" /> : null}
               {a.LANDLINE_NUMBER ? <ChannelTag label="Landline" /> : null}
-              {c.emailBlacklisted ? <ChannelTag label="Email unsubscribed" variant="unsub" /> : null}
-              {c.smsBlacklisted ? <ChannelTag label="SMS unsubscribed" variant="unsub" /> : null}
+            </View>
+          ) : null}
+          {unsubscribed ? (
+            <View style={styles.unsubRow}>
+              <ChannelTag label="Unsubscribed" variant="unsub" />
             </View>
           ) : null}
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceTertiary} />
+        <Feather name="chevron-right" size={20} color={colors.onSurfaceSecondary} />
       </Pressable>
     );
   };
 
   return (
     <View style={styles.container}>
+      {header}
       {loading ? (
-        <View style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: spacing.lg }}>
-          <LargeTitle title="Contacts" />
-          {searchBox}
+        <View style={{ flex: 1, paddingHorizontal: spacing.lg }}>
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <View key={i} style={styles.skRow}>
               <Skeleton style={{ width: 44, height: 44, borderRadius: 22 }} />
@@ -345,8 +357,7 @@ export default function ContactsScreen() {
           ))}
         </View>
       ) : error ? (
-        <View style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: spacing.lg }}>
-          <LargeTitle title="Contacts" />
+        <View style={{ flex: 1, paddingHorizontal: spacing.lg }}>
           <StateView
             icon="cloud-offline-outline"
             title="Couldn't load contacts"
@@ -357,22 +368,20 @@ export default function ContactsScreen() {
           />
         </View>
       ) : (
-        <Animated.FlatList
+        <FlatList
+          style={{ flex: 1 }}
           testID="contacts-list"
           data={rows}
           keyExtractor={(r: Row) =>
             r.kind === "header" ? `h:${r.label}` : r.kind === "retry" ? "retry" : `c:${r.contact.id}`
           }
           renderItem={renderRow}
-          ListHeaderComponent={listHeader}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
           onEndReached={() => {
             if (!loadMoreError) loadMore();
           }}
           onEndReachedThreshold={0.4}
           ListFooterComponent={
-            searching ? null : loadMoreError ? (
+            searching ? undefined : loadMoreError ? (
               <Pressable style={styles.footerRetry} onPress={loadMore} testID="contacts-loadmore-retry">
                 <Ionicons name="warning-outline" size={16} color={colors.error} />
                 <Text style={styles.footerRetryText}>{"Couldn't load more contacts — Retry"}</Text>
@@ -381,7 +390,7 @@ export default function ContactsScreen() {
               <View style={styles.footer}>
                 <ActivityIndicator color={colors.brandPrimary} />
               </View>
-            ) : null
+            ) : undefined
           }
           ItemSeparatorComponent={({ leadingItem }: any) =>
             leadingItem?.kind === "contact" ? <View style={styles.separator} /> : null
@@ -407,7 +416,7 @@ export default function ContactsScreen() {
             )
           }
           contentContainerStyle={{
-            paddingTop: insets.top,
+            paddingTop: spacing.xs,
             paddingBottom: tabBarHeight + spacing.lg,
           }}
           keyboardShouldPersistTaps="handled"
@@ -415,7 +424,6 @@ export default function ContactsScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              progressViewOffset={insets.top}
               refreshing={refreshing}
               onRefresh={() => {
                 setRefreshing(true);
@@ -426,20 +434,6 @@ export default function ContactsScreen() {
         />
       )}
 
-      <StickyHeader scrollY={scrollY} title="Contacts" />
-
-      {isConnected ? (
-        <Pressable
-          testID="add-contact-fab"
-          onPress={() => router.push("/contact/form")}
-          style={({ pressed }) => [
-            styles.fab,
-            { bottom: tabBarHeight + spacing.md, opacity: pressed ? 0.9 : 1 },
-          ]}
-        >
-          <Ionicons name="add" size={28} color={colors.onBrandPrimary} />
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -458,51 +452,63 @@ const tagStyles = StyleSheet.create({
   tag: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceSecondary,
+    gap: 6,
+    height: 24,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    backgroundColor: colors.chipBg,
   },
-  unsubTag: { borderColor: colors.errorBorder, backgroundColor: colors.errorBg },
-  unsubDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.error },
-  tagText: { fontSize: 11, fontFamily: fonts.semibold, color: colors.onSurfaceSecondary },
-  unsubText: { color: colors.errorText },
+  unsubTag: { backgroundColor: colors.unsubBg },
+  unsubDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.unsubText },
+  tagText: { fontSize: 12, fontFamily: fonts.semibold, color: colors.chipText },
+  unsubText: { color: colors.unsubText },
 });
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  headerBlock: { paddingHorizontal: spacing.lg },
-  count: { fontSize: font.base, fontWeight: "700", color: colors.onSurfaceSecondary, paddingBottom: 6 },
+  headerBlock: { paddingHorizontal: 16, paddingBottom: spacing.md, backgroundColor: colors.surface },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  title: { fontSize: 32, fontFamily: fonts.bold, color: colors.onSurface, letterSpacing: -0.64 },
+  addBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.brandPrimary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  count: { fontSize: 14, color: colors.onSurfaceSecondary, marginTop: 2 },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    backgroundColor: colors.surfaceSecondary,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    height: 40,
-    marginBottom: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    height: 44,
+    marginTop: spacing.md,
   },
-  searchInput: { flex: 1, fontSize: font.base, color: colors.onSurface, paddingVertical: 0 },
+  searchInput: { flex: 1, fontSize: 16, color: colors.onSurface, paddingVertical: 0 },
+  // Contact card
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 12,
-    minHeight: 72,
+    marginHorizontal: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    borderRadius: radius.lg,
   },
   rowText: { flex: 1 },
-  // Name — first line, slightly prominent
-  rowName: { fontSize: font.lg, fontFamily: fonts.semibold, color: colors.onSurface },
-  // Email — second line
-  rowEmail: { fontSize: font.base, color: colors.onSurfaceSecondary, marginTop: 2 },
-  // Channel + unsub pill tags
-  tags: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider, marginLeft: 72 },
+  rowName: { fontSize: 17, fontFamily: fonts.semibold, color: colors.onSurface },
+  rowEmail: { fontSize: 15, color: colors.onSurfaceSecondary, marginTop: 2 },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
+  // Unsubscribed always starts on its own line under the channel tags.
+  unsubRow: { flexDirection: "row", marginTop: 8 },
+  separator: { height: 12 },
   skRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md },
   footer: { paddingVertical: spacing.lg, alignItems: "center" },
   sectionHeader: {
@@ -536,16 +542,4 @@ const styles = StyleSheet.create({
   },
   hintWrap: { paddingTop: spacing.xxl, paddingHorizontal: spacing.xl, alignItems: "center" },
   hint: { fontSize: font.base, color: colors.onSurfaceTertiary, textAlign: "center" },
-  fab: {
-    position: "absolute",
-    right: spacing.lg,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.brandPrimary,
-    alignItems: "center",
-    justifyContent: "center",
-    ...shadow.card,
-    shadowOpacity: 0.2,
-  },
 });

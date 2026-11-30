@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View, ScrollView, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import { colors, spacing, radius, font, fonts } from "@/src/theme";
-import { Avatar, StateView, Loader, Button } from "@/src/components/common";
+import { Avatar, StateView, Loader } from "@/src/components/common";
 import { ConfirmDialog } from "@/src/components/ConfirmDialog";
 import { useToast } from "@/src/context/ToastContext";
 import { useBrevo } from "@/src/context/BrevoContext";
@@ -229,7 +229,7 @@ export default function ContactDetail() {
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.profile}>
-              <Avatar label={title} size={80} colorId={contact?.id} />
+              <Avatar label={title} size={72} />
               <Text style={styles.title} testID="contact-title">
                 {title}
               </Text>
@@ -318,18 +318,18 @@ export default function ContactDetail() {
               </>
             ) : null}
 
-            <View style={{ height: spacing.xl }} />
-            <Button
-              variant="destructiveOutline"
-              fullWidth
-              title="Delete contact"
-              icon="trash-outline"
+            <Pressable
+              style={({ pressed }) => [styles.deleteBtn, { opacity: pressed ? 0.6 : 1 }]}
               onPress={() => {
                 setDeleteError(null);
                 setConfirmOpen(true);
               }}
+              accessibilityRole="button"
               testID="delete-contact-button"
-            />
+            >
+              <Feather name="trash-2" size={18} color={colors.deleteText} />
+              <Text style={styles.deleteText}>Delete contact</Text>
+            </Pressable>
           </ScrollView>
 
           <ConfirmDialog
@@ -394,6 +394,8 @@ function Tag({ label, tone }: { label: string; tone: "success" | "error" }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
+  deleteBtn: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: 8, height: 48, paddingHorizontal: 20, marginTop: 20 },
+  deleteText: { fontSize: 16, fontFamily: fonts.semibold, color: colors.deleteText },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg },
   backLink: { flexDirection: "row", alignItems: "center", minHeight: 44, marginLeft: -6 },
   editBtn: { minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center" },

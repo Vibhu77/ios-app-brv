@@ -19,7 +19,7 @@ import { deviceCountry, splitStored, toE164 } from "@/src/lib/phone";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EXT_ID_MAX = 254;
-const IDENTIFIER_HINT = "Fill at least one identifier";
+const IDENTIFIER_HINT = "Add an email, SMS or WhatsApp number";
 
 const PHONE_KEYS = ["SMS", "WHATSAPP", "LANDLINE_NUMBER"] as const;
 type PhoneKey = (typeof PHONE_KEYS)[number];
@@ -139,6 +139,9 @@ export default function ContactForm() {
     phones[key].country !== initialPhone[key].country ||
     phones[key].national.trim() !== initialPhone[key].national.trim();
 
+  // At least one of Email / SMS / WhatsApp (Landline and External ID alone aren't enough).
+  const canSave = !!(email.trim() || phones.SMS.national.trim() || phones.WHATSAPP.national.trim());
+
   const onSave = async () => {
     setFieldErrors({});
     setIdentifierError(false);
@@ -179,11 +182,7 @@ export default function ContactForm() {
 
     // Identifier rule (create): email, SMS, WhatsApp, landline or ext_id.
     if (!isEdit) {
-      const hasId = !!(
-        email.trim() ||
-        extId.trim() ||
-        PHONE_KEYS.some((k) => phones[k].national.trim())
-      );
+      const hasId = canSave;
       if (!hasId) {
         setIdentifierError(true);
         return;
@@ -320,7 +319,7 @@ export default function ContactForm() {
                 <Ionicons name="alert-circle" size={20} color={colors.error} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.bannerTitle}>Fill at least one identifier</Text>
-                  <Text style={styles.bannerText}>Email, SMS, WhatsApp, Landline or External ID.</Text>
+                  <Text style={styles.bannerText}>Add an email, SMS or WhatsApp number.</Text>
                 </View>
               </View>
             ) : null}
@@ -413,7 +412,7 @@ export default function ContactForm() {
                 title={isEdit ? "Save" : "Create contact"}
                 onPress={onSave}
                 loading={saving}
-                disabled={saving}
+                disabled={saving || !canSave}
                 testID="save-contact-button"
               />
             </View>

@@ -112,3 +112,11 @@ Follow-up: replace API-key auth with **Brevo OAuth 2.0** login (mandatory login 
 - Send sheet: title only (20px) + Feather X; Feather calendar/clock/globe/send icons; note "Uses your phone's time zone (GMT±hh:mm)."
 - Draft checklist "To do": todoBg/todoText tag, amber todoIcon circle
 - Button gained `featherIcon` prop
+
+## Contacts polish (DONE)
+- Fixed header: "Contacts" 32px + black round add button (FAB removed), count under title, white search "Search name, email or phone" with Feather icon
+- Avatars single colour (avatarBg/avatarFg), 40px list / 72px detail
+- Contact cards (border, radius 16, 12px gaps), grey channel chips, "Unsubscribed" chip on its own line
+- Form: Create/Save disabled (grey) until Email, SMS or WhatsApp filled
+- Success toast: #EFFAF7, green outline check, X close (44x44)
+- Contact detail: centred red "Delete contact" text button with trash icon

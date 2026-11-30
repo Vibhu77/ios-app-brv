@@ -170,34 +170,12 @@ const badgeStyles = StyleSheet.create({
 
 // ---------- Avatar ----------
 // Deterministic tinted palette (Naos). Same contact id -> same colour.
-const AVATAR_PALETTE: { bg: string; fg: string }[] = [
-  { bg: "hsl(103, 94%, 93.5%)", fg: "hsl(103, 12%, 38%)" }, // mint
-  { bg: "hsl(164, 52%, 95.9%)", fg: "hsl(158, 100%, 20.8%)" }, // forest
-  { bg: "hsl(244, 70%, 96.1%)", fg: "hsl(245, 43%, 36.5%)" }, // iris
-  { bg: "hsl(209, 100%, 95%)", fg: "hsl(209, 64%, 37%)" }, // sky
-  { bg: "hsl(16, 100%, 97.1%)", fg: "hsl(14, 60%, 39.6%)" }, // coral
-  { bg: "hsl(47, 100%, 96%)", fg: "hsl(47, 99%, 28%)" }, // sun
-];
-
-function avatarColorFor(id: string | number) {
-  const s = String(id);
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return AVATAR_PALETTE[h % AVATAR_PALETTE.length];
-}
-
-export function Avatar({ label, size = 44, colorId }: { label: string; size?: number; colorId?: string | number }) {
+// One colour for everyone: pale green with dark green initials.
+export function Avatar({ label, size = 40 }: { label: string; size?: number }) {
   const initials = getInitials(label);
-  const tinted = colorId !== undefined ? avatarColorFor(colorId) : null;
   return (
-    <View
-      style={[
-        styles.avatar,
-        { width: size, height: size, borderRadius: size / 2 },
-        tinted && { backgroundColor: tinted.bg },
-      ]}
-    >
-      <Text style={[styles.avatarText, { fontSize: size * 0.36 }, tinted && { color: tinted.fg }]}>{initials}</Text>
+    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Text style={[styles.avatarText, { fontSize: size >= 64 ? 24 : 14 }]}>{initials}</Text>
     </View>
   );
 }
@@ -308,6 +286,7 @@ export function Button({
   featherIcon?: keyof typeof Feather.glyphMap;
 }) {
   const isDisabled = disabled || loading;
+  const fg = disabled && !loading ? colors.disabledText : undefined;
   const v = BUTTON_VARIANTS[variant];
   return (
     <Pressable
@@ -319,17 +298,18 @@ export function Button({
         { backgroundColor: v.bg, borderColor: v.border, borderWidth: v.borderWidth },
         fullWidth && btnStyles.fullWidth,
         Platform.OS === "web" && ({ outlineStyle: "none" } as object),
-        { opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1 },
+        { opacity: loading ? 0.6 : pressed ? 0.85 : 1 },
+        disabled && !loading && btnStyles.disabled,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={v.fg} />
+        <ActivityIndicator color={fg ?? v.fg} />
       ) : (
         <>
-          {featherIcon ? <Feather name={featherIcon} size={18} color={v.fg} /> : null}
-          {icon && !iconRight ? <Ionicons name={icon} size={18} color={v.fg} /> : null}
-          <Text style={[btnStyles.label, { color: v.fg }]}>{title}</Text>
-          {icon && iconRight ? <Ionicons name={icon} size={18} color={v.fg} /> : null}
+          {featherIcon ? <Feather name={featherIcon} size={18} color={fg ?? v.fg} /> : null}
+          {icon && !iconRight ? <Ionicons name={icon} size={18} color={fg ?? v.fg} /> : null}
+          <Text style={[btnStyles.label, { color: fg ?? v.fg }]}>{title}</Text>
+          {icon && iconRight ? <Ionicons name={icon} size={18} color={fg ?? v.fg} /> : null}
         </>
       )}
     </Pressable>
@@ -337,6 +317,8 @@ export function Button({
 }
 
 const btnStyles = StyleSheet.create({
+  // Greyed out, no shadow (e.g. form not ready yet).
+  disabled: { backgroundColor: colors.disabledBg, borderColor: colors.disabledBg, shadowOpacity: 0, elevation: 0 },
   base: {
     flexDirection: "row",
     alignItems: "center",
@@ -436,11 +418,11 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
 
 const styles = StyleSheet.create({
   avatar: {
-    backgroundColor: colors.brandTertiary,
+    backgroundColor: colors.avatarBg,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { color: colors.onBrandTertiary, fontWeight: "700" },
+  avatarText: { color: colors.avatarFg, fontFamily: fonts.semibold },
   kpi: {
     flex: 1,
     backgroundColor: colors.surface,

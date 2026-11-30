@@ -64,6 +64,19 @@ export const colors = {
   todoBg: "#FFF4DB",
   todoText: "#5C3B00",
   todoIcon: "#8A5A00",
+  // Contacts
+  avatarBg: "#E3F6EC",
+  avatarFg: "#0A6B4B",
+  cardBorder: "#E3E8E5",
+  chipBg: "#EDF1EF",
+  chipText: "#3F4B45",
+  unsubBg: "#FDECEA",
+  unsubText: "#B42318",
+  toastSuccessBg: "#EFFAF7",
+  toastSuccessIcon: "#0B996E",
+  disabledBg: "#E3E3E3",
+  disabledText: "#9A9A9A",
+  deleteText: "#C62A3E",
   backdrop: "rgba(15,26,20,0.5)",
 
   // Signature Naos mint-green icon chip
