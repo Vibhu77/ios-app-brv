@@ -9,7 +9,7 @@ import {
   Platform,
 } from "react-native";
 import { Image as ExpoImage } from "expo-image";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import { colors, spacing, radius, font, fonts } from "@/src/theme";
 import { titleCase } from "@/src/lib/format";
 
@@ -293,6 +293,7 @@ export function Button({
   variant = "primary",
   fullWidth,
   iconRight,
+  featherIcon,
 }: {
   title: string;
   onPress: () => void;
@@ -303,6 +304,8 @@ export function Button({
   variant?: ButtonVariant;
   fullWidth?: boolean;
   iconRight?: boolean;
+  // Outline Feather icon (left), used where the design calls for thin icons.
+  featherIcon?: keyof typeof Feather.glyphMap;
 }) {
   const isDisabled = disabled || loading;
   const v = BUTTON_VARIANTS[variant];
@@ -323,6 +326,7 @@ export function Button({
         <ActivityIndicator color={v.fg} />
       ) : (
         <>
+          {featherIcon ? <Feather name={featherIcon} size={18} color={v.fg} /> : null}
           {icon && !iconRight ? <Ionicons name={icon} size={18} color={v.fg} /> : null}
           <Text style={[btnStyles.label, { color: v.fg }]}>{title}</Text>
           {icon && iconRight ? <Ionicons name={icon} size={18} color={v.fg} /> : null}

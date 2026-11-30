@@ -60,6 +60,10 @@ export const colors = {
   borderTabBar: "#E3E8E5",
   onControl: "#2B3A32",
   ink: "#0F1A14",
+  // Draft checklist "To do"
+  todoBg: "#FFF4DB",
+  todoText: "#5C3B00",
+  todoIcon: "#8A5A00",
   backdrop: "rgba(15,26,20,0.5)",
 
   // Signature Naos mint-green icon chip

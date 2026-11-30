@@ -107,3 +107,8 @@ Follow-up: replace API-key auth with **Brevo OAuth 2.0** login (mandatory login 
 - Scheduled/Running: zero Performance tiles + Bounces card (no empty-state/Details); Suspended keeps paused banner + No results + Details
 - "Suspend sending" text-only; suspend/resume dialogs: side-by-side "Cancel" | "Suspend"/"Resume", radius 24, 22px title
 - New Button variant "neutral"; web focus outline removed on buttons
+
+## Send sheet + checklist tweaks (DONE)
+- Send sheet: title only (20px) + Feather X; Feather calendar/clock/globe/send icons; note "Uses your phone's time zone (GMT±hh:mm)."
+- Draft checklist "To do": todoBg/todoText tag, amber todoIcon circle
+- Button gained `featherIcon` prop

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, ScrollView, Modal, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import { colors, spacing, radius, font, fonts } from "@/src/theme";
 import { Button } from "@/src/components/common";
 import { ConfirmDialog } from "@/src/components/ConfirmDialog";
@@ -177,19 +177,11 @@ export function ScheduleSheet({
           <View style={styles.head}>
             <Text style={styles.title}>Send campaign</Text>
             <Pressable onPress={close} hitSlop={12} testID="schedule-close" style={styles.closeBtn}>
-              <Ionicons name="close" size={24} color={colors.onSurface} />
+              <Feather name="x" size={24} color={colors.onSurface} />
             </Pressable>
           </View>
 
           <ScrollView style={styles.body} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-            <Text style={styles.campName} numberOfLines={2}>
-              {campaign.name}
-            </Text>
-            {campaign.subject ? (
-              <Text style={styles.campSubject} numberOfLines={2}>
-                {campaign.subject}
-              </Text>
-            ) : null}
 
             <View style={styles.segment}>
               {(["now", "later"] as const).map((m) => (
@@ -217,7 +209,7 @@ export function ScheduleSheet({
                     onPress={() => setOpenWheel(openWheel === "date" ? null : "date")}
                     testID="schedule-date"
                   >
-                    <Ionicons name="calendar-outline" size={20} color={colors.onSurfaceSecondary} />
+                    <Feather name="calendar" size={20} color={colors.onSurfaceSecondary} />
                     <Text style={styles.rowLabel}>Date</Text>
                     <View style={[styles.valuePill, openWheel === "date" && styles.valuePillActive]}>
                       <Text style={[styles.rowValue, openWheel === "date" && styles.rowValueActive]}>{dayLabel(when)}</Text>
@@ -239,7 +231,7 @@ export function ScheduleSheet({
                     onPress={() => setOpenWheel(openWheel === "time" ? null : "time")}
                     testID="schedule-time"
                   >
-                    <Ionicons name="time-outline" size={20} color={colors.onSurfaceSecondary} />
+                    <Feather name="clock" size={20} color={colors.onSurfaceSecondary} />
                     <Text style={styles.rowLabel}>Time</Text>
                     <View style={[styles.valuePill, openWheel === "time" && styles.valuePillActive]}>
                       <Text style={[styles.rowValue, openWheel === "time" && styles.rowValueActive]}>
@@ -267,15 +259,15 @@ export function ScheduleSheet({
                   ) : null}
                 </View>
                 <View style={styles.noteRow}>
-                  <Ionicons name="globe-outline" size={16} color={colors.onSurfaceSecondary} />
+                  <Feather name="globe" size={16} color={colors.onSurfaceSecondary} />
                   <Text style={styles.note} testID="schedule-tz-note">
-                    {`Times are in your phone's time zone (${zoneLabel(when)}).`}
+                    {`Uses your phone's time zone (${gmtLabel(when)}).`}
                   </Text>
                 </View>
               </>
             ) : (
               <View style={styles.noteRow}>
-                <Ionicons name="send-outline" size={16} color={colors.onSurfaceSecondary} />
+                <Feather name="send" size={16} color={colors.onSurfaceSecondary} />
                 <Text style={styles.note}>{`Sends immediately to ${recipientLine}.`}</Text>
               </View>
             )}
@@ -293,7 +285,7 @@ export function ScheduleSheet({
             <Button
               fullWidth
               variant="primary"
-              icon={mode === "now" ? "send-outline" : "calendar-outline"}
+              featherIcon={mode === "now" ? "send" : "calendar"}
               title={mode === "now" ? "Send now" : `Schedule for ${shortWhen}`}
               onPress={onMain}
               disabled={sending}
@@ -433,18 +425,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
-  title: { fontSize: font.xl + 2, fontFamily: fonts.bold, color: colors.onSurface, letterSpacing: -0.3 },
+  title: { fontSize: 20, fontFamily: fonts.bold, color: colors.onSurface, letterSpacing: -0.3 },
   closeBtn: { minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" },
   body: { paddingHorizontal: spacing.lg },
-  campName: { fontSize: font.lg, fontFamily: fonts.semibold, color: colors.onSurface },
-  campSubject: { fontSize: font.base, color: colors.onSurfaceSecondary, marginTop: 2 },
 
   segment: {
     flexDirection: "row",
+    marginTop: spacing.md,
     backgroundColor: colors.surfaceSecondary,
     borderRadius: radius.md + 4,
     padding: 4,
-    marginTop: spacing.lg,
   },
   segItem: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md + 2 },
   segItemActive: {
@@ -489,7 +479,7 @@ const styles = StyleSheet.create({
   wheelTextActive: { fontFamily: fonts.medium },
 
   noteRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginTop: spacing.md },
-  note: { flex: 1, fontSize: font.sm + 1, color: colors.onSurfaceSecondary, lineHeight: 18 },
+  note: { flex: 1, fontSize: 13, color: colors.onSurfaceSecondary, lineHeight: 18 },
   errorBox: {
     flexDirection: "row",
     gap: spacing.sm,

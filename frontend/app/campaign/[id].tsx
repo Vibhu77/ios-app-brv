@@ -304,8 +304,8 @@ export default function CampaignDetail() {
             <View key={s.key} style={[styles.stepRow, i > 0 && styles.rowDivider]} testID={`step-${s.key}`}>
               <Ionicons
                 name={todo ? "ellipse-outline" : "checkmark-circle-outline"}
-                size={24}
-                color={todo ? colors.warningText : colors.accent}
+                size={todo ? 22 : 24}
+                color={todo ? colors.todoIcon : colors.accent}
               />
               <View style={styles.stepBody}>
                 <Text style={styles.stepLabel}>{s.label}</Text>
@@ -648,9 +648,9 @@ const styles = StyleSheet.create({
   stepRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: 56 },
   stepBody: { flex: 1 },
   stepLabel: { fontSize: font.lg, color: colors.onSurface, fontFamily: fonts.medium },
-  stepHint: { fontSize: font.base, color: colors.onSurfaceSecondary, marginTop: 2 },
-  todoTag: { backgroundColor: colors.warningBg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  todoText: { fontSize: font.sm, color: colors.warningText, fontFamily: fonts.semibold },
+  stepHint: { fontSize: 14, color: colors.onSurfaceSecondary, marginTop: 2 },
+  todoTag: { backgroundColor: colors.todoBg, borderRadius: 12, height: 24, paddingHorizontal: 10, justifyContent: "center" },
+  todoText: { fontSize: 12, color: colors.todoText, fontFamily: fonts.semibold },
   addedText: { fontSize: font.base, color: colors.onSurfaceSecondary },
   detailRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   detailLabel: { fontSize: font.base, color: colors.onSurfaceSecondary },
