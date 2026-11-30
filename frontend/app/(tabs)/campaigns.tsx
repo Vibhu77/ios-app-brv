@@ -1,12 +1,10 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { StyleSheet, Text, View, Pressable, RefreshControl, TextInput, Modal } from "react-native";
+import { StyleSheet, Text, View, Pressable, RefreshControl, TextInput, Modal, FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
-import Animated, { useSharedValue, useAnimatedScrollHandler } from "react-native-reanimated";
 import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import { colors, spacing, radius, font, fonts } from "@/src/theme";
-import { StickyHeader, LargeTitle } from "@/src/components/ScrollHeader";
 import { StateView, Skeleton, Card, StatusBadge, EmptyState } from "@/src/components/common";
 import { useBrevo } from "@/src/context/BrevoContext";
 import { brevo, Campaign } from "@/src/lib/brevo";
@@ -35,7 +33,7 @@ function campaignMetaLine(c: Campaign): string {
 // status values (case-insensitive); null = All.
 type StatusOpt = { key: string; label: string; match: string[] | null };
 const STATUS_OPTS: StatusOpt[] = [
-  { key: "all", label: "All statuses", match: null },
+  { key: "all", label: "View all", match: null },
   { key: "draft", label: "Draft", match: ["draft"] },
   { key: "sent", label: "Sent", match: ["sent"] },
   { key: "queued", label: "Scheduled", match: ["queued"] },
@@ -70,11 +68,6 @@ export default function CampaignsScreen() {
   const [statusOpen, setStatusOpen] = useState(false);
   const [sort, setSort] = useState<SortKey>("newest");
   const [sortOpen, setSortOpen] = useState(false);
-
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
 
   // Stale-while-revalidate: cached data paints instantly; we always refetch in
   // the background and only show the full skeleton when there's nothing cached.
@@ -176,11 +169,11 @@ export default function CampaignsScreen() {
   const searchBox = (
     <View style={styles.controlsRow}>
       <View style={styles.searchBox}>
-        <Ionicons name="search" size={18} color={colors.onSurfaceSecondary} />
+        <Feather name="search" size={18} color={colors.onSurfaceSecondary} />
         <TextInput
           testID="campaigns-search-input"
           style={styles.searchInput}
-          placeholder="Search name, subject or ID"
+          placeholder="Search name or subject"
           placeholderTextColor={colors.onSurfaceTertiary}
           value={query}
           onChangeText={setQuery}
@@ -208,9 +201,9 @@ export default function CampaignsScreen() {
         accessibilityLabel={`Status filter: ${selectedStatus.label}`}
       >
         <Text style={styles.statusBtnLabel} numberOfLines={1}>
-          {selectedStatus.label}
+          {`Status: ${selectedStatus.label}`}
         </Text>
-        <Ionicons name="chevron-down" size={16} color={colors.onControl} />
+        <Feather name="chevron-down" size={16} color={colors.onControl} />
       </Pressable>
       <Pressable
         style={styles.sortBtn}
@@ -241,11 +234,19 @@ export default function CampaignsScreen() {
   const filtering = statusKey !== "all" || query.trim().length > 0;
   const hideHeading = filtering && visibleCampaigns.length === 0;
 
-  const listHeader = (
-    <View>
-      <LargeTitle title="Campaigns" />
+  // Fixed header: title + search + filter row stay in place; the list scrolls under it.
+  const fixedHeader = (
+    <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]} testID="campaigns-fixed-header">
+      <Text style={styles.title} accessibilityRole="header">
+        Campaigns
+      </Text>
       {searchBox}
       {statusSelector}
+    </View>
+  );
+
+  const listHeader = (
+    <View>
       {summaryCard}
       {hideHeading ? null : <Text style={styles.sectionTitle}>Recent campaigns</Text>}
     </View>
@@ -295,18 +296,16 @@ export default function CampaignsScreen() {
 
   return (
     <View style={styles.container}>
+      {fixedHeader}
       {loading ? (
-        <View style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: spacing.lg }}>
-          <LargeTitle title="Campaigns" />
-          <Skeleton style={{ height: 40, borderRadius: radius.md, marginBottom: spacing.md }} />
+        <View style={{ flex: 1, paddingHorizontal: spacing.lg }}>
           <Skeleton style={{ height: 118, borderRadius: radius.lg, marginBottom: spacing.md }} />
           {[1, 2, 3].map((i) => (
             <Skeleton key={i} style={{ height: 120, borderRadius: radius.md, marginTop: spacing.md }} />
           ))}
         </View>
       ) : error ? (
-        <View style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: spacing.lg }}>
-          <LargeTitle title="Campaigns" />
+        <View style={{ flex: 1, paddingHorizontal: spacing.lg }}>
           <StateView
             icon="cloud-offline-outline"
             title="Couldn't load campaigns"
@@ -317,15 +316,14 @@ export default function CampaignsScreen() {
           />
         </View>
       ) : (
-        <Animated.FlatList
+        <FlatList
+          style={{ flex: 1 }}
           testID="campaigns-list"
           data={visibleCampaigns}
           extraData={sort}
           keyExtractor={(c: Campaign) => String(c.id)}
           renderItem={renderItem}
           ListHeaderComponent={listHeader}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListEmptyComponent={
@@ -352,14 +350,12 @@ export default function CampaignsScreen() {
             </View>
           }
           contentContainerStyle={{
-            paddingTop: insets.top,
             paddingHorizontal: spacing.lg,
             paddingBottom: tabBarHeight + spacing.lg,
           }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              progressViewOffset={insets.top}
               refreshing={refreshing}
               onRefresh={() => {
                 setRefreshing(true);
@@ -369,7 +365,6 @@ export default function CampaignsScreen() {
           }
         />
       )}
-      <StickyHeader scrollY={scrollY} title="Campaigns" />
 
       <Modal visible={sortOpen} transparent animationType="fade" onRequestClose={() => setSortOpen(false)}>
         <Pressable style={styles.sortBackdrop} onPress={() => setSortOpen(false)}>
@@ -410,7 +405,7 @@ export default function CampaignsScreen() {
                 accessibilityLabel="Close"
                 testID="campaigns-status-close"
               >
-                <Ionicons name="close" size={24} color={colors.ink} />
+                <Feather name="x" size={24} color={colors.ink} />
               </Pressable>
             </View>
             <View accessibilityRole="radiogroup" accessibilityLabel="Campaign status">
@@ -478,6 +473,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     marginBottom: spacing.sm,
   },
+  // --- Fixed header ---
+  header: { backgroundColor: colors.surface, paddingHorizontal: 16, paddingBottom: spacing.md, zIndex: 1 },
+  title: { fontSize: 32, fontFamily: fonts.bold, color: colors.onSurface, letterSpacing: -0.64, marginBottom: spacing.md },
   // --- Search (full width) ---
   controlsRow: { flexDirection: "row", alignItems: "center" },
   searchBox: {
@@ -499,7 +497,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginTop: 12,
-    marginBottom: spacing.md,
   },
   sortBtn: {
     width: 36,

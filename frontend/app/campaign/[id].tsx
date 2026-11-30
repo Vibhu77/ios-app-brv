@@ -12,7 +12,7 @@ import { brevo, Campaign, Readiness } from "@/src/lib/brevo";
 import { cache, cacheKeys } from "@/src/lib/cache";
 import { useFocusRefetch } from "@/src/hooks/use-focus-refetch";
 import { nf, fmtDateTime } from "@/src/lib/format";
-import { openWeb, WEB_HOME_URL, webCampaignReportUrl, webCampaignEditUrl } from "@/src/lib/open-web";
+import { openWeb, WEB_SENDERS_URL, webCampaignReportUrl, webCampaignEditUrl } from "@/src/lib/open-web";
 
 // Draft checklist steps, in display order, with the hint shown when missing.
 const STEPS: { key: string; label: string; hint: string }[] = [
@@ -334,8 +334,8 @@ export default function CampaignDetail() {
           text={`Most emails didn't arrive: only ${rateLabel(deliveryRate)} were delivered; ${nf(soft)} soft bounced${
             hard > 0 ? ` and ${nf(hard)} hard bounced` : ""
           }.`}
-          linkLabel="Review your sender and list on Brevo web"
-          onLink={() => openWeb(WEB_HOME_URL)}
+          linkLabel="Review your senders on Brevo web"
+          onLink={() => openWeb(WEB_SENDERS_URL)}
           testID="campaign-deliverability-warning"
         />
       ) : null}

@@ -98,3 +98,7 @@ Follow-up: replace API-key auth with **Brevo OAuth 2.0** login (mandatory login 
 - Status sheet: handle, X close, radio rows (role radio, aria-checked), no coloured dots
 - Tab bar: Feather send/users/settings icons (26), labels below, active purple, 1px top border
 - New theme tokens: borderControl, borderTabBar, onControl, ink, backdrop
+
+## Campaigns fixed header + links (DONE)
+- Campaigns title/search/filter row fixed at top (collapsing header removed on this screen); "Search name or subject"; "Status: View all" pill; Feather search/chevron/x icons
+- WEB_CAMPAIGN_REPORT_URL -> marketing-reports/email/<id>/overview; WEB_SENDERS_URL for low-delivery warning ("Review your senders on Brevo web")
