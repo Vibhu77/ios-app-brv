@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, Pressable, RefreshControl, TextInput, Modal, Fl
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import { useRouter } from "expo-router";
-import { Ionicons, Feather } from "@expo/vector-icons";
+import { Ionicons, Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors, spacing, radius, font, fonts } from "@/src/theme";
 import { StateView, Skeleton, Card, StatusBadge, EmptyState } from "@/src/components/common";
 import { useBrevo } from "@/src/context/BrevoContext";
@@ -213,7 +213,7 @@ export default function CampaignsScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Sort by ${SORTS.find((s) => s.key === sort)?.label}`}
       >
-        <Ionicons name="swap-vertical" size={16} color={colors.accent} />
+        <MaterialCommunityIcons name="swap-vertical" size={20} color={colors.accent} />
       </Pressable>
     </View>
   );

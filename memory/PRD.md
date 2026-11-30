@@ -120,3 +120,7 @@ Follow-up: replace API-key auth with **Brevo OAuth 2.0** login (mandatory login 
 - Form: Create/Save disabled (grey) until Email, SMS or WhatsApp filled
 - Success toast: #EFFAF7, green outline check, X close (44x44)
 - Contact detail: centred red "Delete contact" text button with trash icon
+
+## Form trim + sort icon (DONE)
+- Contact form fields: Email, First name, Last name, SMS, WhatsApp only (Landline/External ID removed; existing values on Brevo are never sent, so they're kept on edit)
+- Campaign sort icon: MaterialCommunityIcons swap-vertical 20px accent

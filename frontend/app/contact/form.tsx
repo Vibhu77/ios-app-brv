@@ -18,10 +18,11 @@ import { cache, cacheKeys } from "@/src/lib/cache";
 import { deviceCountry, splitStored, toE164 } from "@/src/lib/phone";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const EXT_ID_MAX = 254;
 const IDENTIFIER_HINT = "Add an email, SMS or WhatsApp number";
 
-const PHONE_KEYS = ["SMS", "WHATSAPP", "LANDLINE_NUMBER"] as const;
+// Only these channels are in the form. Landline / external ID already on Brevo are
+// never sent, so editing keeps them.
+const PHONE_KEYS = ["SMS", "WHATSAPP"] as const;
 type PhoneKey = (typeof PHONE_KEYS)[number];
 type Phone = { country: CountryCode; national: string };
 type FieldErrors = Partial<Record<string, string>>;
@@ -29,7 +30,6 @@ type FieldErrors = Partial<Record<string, string>>;
 const PHONE_META: Record<PhoneKey, string> = {
   SMS: "SMS (phone)",
   WHATSAPP: "WhatsApp",
-  LANDLINE_NUMBER: "Landline",
 };
 
 export default function ContactForm() {
@@ -44,19 +44,16 @@ export default function ContactForm() {
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [email, setEmail] = useState("");
-  const [extId, setExtId] = useState("");
   const [names, setNames] = useState({ FIRSTNAME: "", LASTNAME: "" });
   const [phones, setPhones] = useState<Record<PhoneKey, Phone>>({
     SMS: { country: dc, national: "" },
     WHATSAPP: { country: dc, national: "" },
-    LANDLINE_NUMBER: { country: dc, national: "" },
   });
   // Snapshots of loaded values so edit sends only changed fields.
   const [initial, setInitial] = useState<Record<string, string>>({});
   const [initialPhone, setInitialPhone] = useState<Record<PhoneKey, Phone>>({
     SMS: { country: dc, national: "" },
     WHATSAPP: { country: dc, national: "" },
-    LANDLINE_NUMBER: { country: dc, national: "" },
   });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [identifierError, setIdentifierError] = useState(false);
@@ -72,25 +69,20 @@ export default function ContactForm() {
       const a = c?.attributes || {};
       const loaded: Record<string, string> = {
         email: c?.email || "",
-        EXT_ID: c?.ext_id != null ? String(c.ext_id) : "",
         FIRSTNAME: a.FIRSTNAME != null ? String(a.FIRSTNAME) : "",
         LASTNAME: a.LASTNAME != null ? String(a.LASTNAME) : "",
         SMS: a.SMS != null ? String(a.SMS) : "",
         WHATSAPP: a.WHATSAPP != null ? String(a.WHATSAPP) : "",
-        LANDLINE_NUMBER: a.LANDLINE_NUMBER != null ? String(a.LANDLINE_NUMBER) : "",
       };
       setEmail(loaded.email);
-      setExtId(loaded.EXT_ID);
       setNames({ FIRSTNAME: loaded.FIRSTNAME, LASTNAME: loaded.LASTNAME });
       const split = {
         SMS: splitStored(loaded.SMS, dc),
         WHATSAPP: splitStored(loaded.WHATSAPP, dc),
-        LANDLINE_NUMBER: splitStored(loaded.LANDLINE_NUMBER, dc),
       };
       const ph: Record<PhoneKey, Phone> = {
         SMS: { country: split.SMS.country, national: split.SMS.national },
         WHATSAPP: { country: split.WHATSAPP.country, national: split.WHATSAPP.national },
-        LANDLINE_NUMBER: { country: split.LANDLINE_NUMBER.country, national: split.LANDLINE_NUMBER.national },
       };
       setPhones(ph);
       setInitialPhone(ph);
@@ -151,9 +143,6 @@ export default function ContactForm() {
     const errs: FieldErrors = {};
     if (!isEdit && email.trim() && !EMAIL_RE.test(email.trim())) {
       errs.email = "Enter a valid email address";
-    }
-    if (extId.length > EXT_ID_MAX) {
-      errs.EXT_ID = `External ID must be ${EXT_ID_MAX} characters or less`;
     }
 
     // Compute each phone's stored value. Create: all fields. Edit: only fields
@@ -217,11 +206,9 @@ export default function ContactForm() {
     if (!isEdit) {
       if (email.trim()) payload.email = email.trim();
       if (Object.keys(attrs).length) payload.attributes = attrs;
-      if (extId.trim()) payload.ext_id = extId.trim();
     } else {
       if (Object.keys(attrs).length) payload.attributes = attrs;
-      if (extId.trim() !== (initial.EXT_ID || "").trim()) payload.ext_id = extId.trim();
-      if (!payload.attributes && payload.ext_id === undefined) {
+      if (!payload.attributes) {
         goBack();
         return;
       }
@@ -245,7 +232,7 @@ export default function ContactForm() {
       const msg: string = e?.message || "Couldn't save contact. Please try again.";
       const low = msg.toLowerCase();
       const field = e?.field as string | undefined;
-      const KNOWN = ["SMS", "WHATSAPP", "LANDLINE_NUMBER", "EXT_ID"];
+      const KNOWN = ["SMS", "WHATSAPP"];
 
       // Backend field-tagged validation (e.g. phone format) -> that field.
       if (status === 400 && field && KNOWN.includes(field)) {
@@ -260,9 +247,7 @@ export default function ContactForm() {
         code === "duplicate_parameter" || low.includes("already associated") || low.includes("already exist");
       if (isDuplicate) {
         if (low.includes("whatsapp")) setFieldErrors({ WHATSAPP: "This WhatsApp number already belongs to another contact." });
-        else if (low.includes("landline")) setFieldErrors({ LANDLINE_NUMBER: "This landline already belongs to another contact." });
         else if (low.includes("sms") || low.includes("phone")) setFieldErrors({ SMS: "This phone number already belongs to another contact." });
-        else if (low.includes("ext_id") || low.includes("external")) setFieldErrors({ EXT_ID: "This external ID already belongs to another contact." });
         else setFieldErrors({ email: "This email already belongs to another contact." });
         scrollToTop();
         return;
@@ -378,30 +363,6 @@ export default function ContactForm() {
               />
             ))}
 
-            {/* External ID — top-level, max 254 */}
-            <View style={styles.labelRow}>
-              <Text style={styles.label}>External ID</Text>
-              <Text style={styles.counter}>
-                {extId.length}/{EXT_ID_MAX}
-              </Text>
-            </View>
-            <TextInput
-              testID="form-attr-EXT_ID"
-              style={[styles.input, fieldErrors.EXT_ID && styles.inputError]}
-              value={extId}
-              onChangeText={(v) => {
-                setExtId(v);
-                clearErr("EXT_ID");
-              }}
-              maxLength={EXT_ID_MAX}
-              placeholder="user_12345"
-              placeholderTextColor={colors.onSurfaceTertiary}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="default"
-            />
-            {fieldErrors.EXT_ID ? <Text style={styles.errorText}>{fieldErrors.EXT_ID}</Text> : null}
-            {!fieldErrors.EXT_ID && idHint ? <Text style={styles.hint}>{idHint}</Text> : null}
           </KeyboardAwareScrollView>
 
           <KeyboardStickyView offset={{ closed: 0, opened: 0 }}>
@@ -436,8 +397,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: font.lg, fontFamily: fonts.semibold, color: colors.onSurface },
   label: { fontSize: font.base, fontFamily: fonts.semibold, color: colors.onSurface, marginBottom: spacing.sm, marginTop: spacing.lg },
-  labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  counter: { fontSize: font.sm, color: colors.onSurfaceTertiary, marginTop: spacing.lg },
   input: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
